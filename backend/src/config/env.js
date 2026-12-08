@@ -23,7 +23,11 @@ const env = {
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
-  PUBLIC_URL: process.env.PUBLIC_URL || `http://localhost:${Number(process.env.PORT) || 5000}`,
+  PUBLIC_URL: (
+    process.env.PUBLIC_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    `http://localhost:${Number(process.env.PORT) || 5000}`
+  ).replace(/\/+$/, ''),
   MAX_UPLOAD_MB: Number(process.env.MAX_UPLOAD_MB) || 5,
 };
 
