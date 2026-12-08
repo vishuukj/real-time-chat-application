@@ -3,9 +3,9 @@ const nextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  experimental: {
-    turbopackPluginRuntimeStrategy: "forceWorkerThreads",
-  },
+  ...(process.platform === "win32"
+    ? { experimental: { turbopackPluginRuntimeStrategy: "forceWorkerThreads" } }
+    : {}),
   turbopack: {
     rules: {
       "*.css": {

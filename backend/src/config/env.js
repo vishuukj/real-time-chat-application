@@ -16,9 +16,9 @@ const env = {
   JWT_SECRET: required('JWT_SECRET', isProd ? undefined : 'dev-only-insecure-secret-change-me'),
   COOKIE_SECRET: required('COOKIE_SECRET', isProd ? undefined : 'dev-only-cookie-secret'),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
-  FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:3000',
+  FRONTEND_URL: (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, ''),
   // Optional: comma-separated extra allowed origins
-  EXTRA_ORIGINS: (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+  EXTRA_ORIGINS: (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
   STORAGE_PROVIDER: process.env.STORAGE_PROVIDER || 'local', // local | cloudinary
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
