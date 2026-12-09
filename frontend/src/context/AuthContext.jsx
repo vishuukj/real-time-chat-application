@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { authApi, userApi } from '@/services/api';
+import { authApi, clearAuthToken, userApi } from '@/services/api';
 import { resetSocket } from '@/lib/socket';
 
 const AuthContext = createContext(null);
@@ -55,6 +55,7 @@ export function AuthProvider({ children }) {
     try {
       await authApi.logout();
     } finally {
+      clearAuthToken();
       resetSocket();
       setUser(null);
     }

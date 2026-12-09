@@ -58,4 +58,18 @@ describe('auth', () => {
     const res = await request(ctx.app).get('/auth/me').set('Cookie', 'rtc_token=abc.def.ghi');
     expect(res.status).toBe(401);
   });
+
+  test('Bearer token fallback authenticates when third-party cookies are blocked', async () => {
+    const loginRes = await request(ctx.app)
+      .post('/auth/login')
+      .send({ email: valid.email, password: valid.password });
+    expect(loginRes.status).toBe(200);
+    expect(typeof loginRes.body.token).toBe('string');
+
+    const meRes = await request(ctx.app)
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${loginRes.body.token}`);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.user.username).toBe('alice');
+  });
 });

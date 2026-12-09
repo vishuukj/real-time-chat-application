@@ -17,7 +17,8 @@ function createApp() {
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({
     origin(origin, cb) {
-      if (!origin || env.allowedOrigins.includes(origin)) return cb(null, true);
+      const normalized = origin ? origin.replace(/\/+$/, '') : '';
+      if (!origin || env.allowedOrigins.includes(normalized)) return cb(null, true);
       cb(null, false);
     },
     credentials: true,

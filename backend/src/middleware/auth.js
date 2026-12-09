@@ -1,9 +1,11 @@
 const User = require('../models/User');
-const { verifyToken, COOKIE_NAME } = require('../services/tokenService');
+const { verifyToken, COOKIE_NAME, extractBearerToken } = require('../services/tokenService');
 const { ApiError, asyncHandler } = require('./errorHandler');
 
 const requireAuth = asyncHandler(async (req, res, next) => {
-  const token = req.cookies && req.cookies[COOKIE_NAME];
+  const token =
+    (req.cookies && req.cookies[COOKIE_NAME]) ||
+    extractBearerToken(req.headers && req.headers.authorization);
   if (!token) throw new ApiError(401, 'Authentication required');
   let payload;
   try {

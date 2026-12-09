@@ -11,8 +11,8 @@ exports.register = asyncHandler(async (req, res) => {
   if (exists) throw new ApiError(409, exists.email === email ? 'Email already registered' : 'Username already taken');
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await User.create({ name, username, email, passwordHash });
-  setAuthCookie(res, user._id);
-  res.status(201).json({ user: user.toSelf() });
+  const token = setAuthCookie(res, user._id);
+  res.status(201).json({ user: user.toSelf(), token });
 });
 
 exports.login = asyncHandler(async (req, res) => {
@@ -21,8 +21,8 @@ exports.login = asyncHandler(async (req, res) => {
   // constant-ish time compare to avoid user enumeration
   const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
   if (!user || !ok) throw new ApiError(401, 'Invalid email or password');
-  setAuthCookie(res, user._id);
-  res.json({ user: user.toSelf() });
+  const token = setAuthCookie(res, user._id);
+  res.json({ user: user.toSelf(), token });
 });
 
 exports.logout = (req, res) => {

@@ -25,7 +25,9 @@ function cookieOptions() {
 }
 
 function setAuthCookie(res, userId) {
-  res.cookie(COOKIE_NAME, signToken(userId), cookieOptions());
+  const token = signToken(userId);
+  res.cookie(COOKIE_NAME, token, cookieOptions());
+  return token;
 }
 
 function clearAuthCookie(res) {
@@ -34,4 +36,20 @@ function clearAuthCookie(res) {
   res.clearCookie(COOKIE_NAME, opts);
 }
 
-module.exports = { COOKIE_NAME, signToken, verifyToken, setAuthCookie, clearAuthCookie };
+function extractBearerToken(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.toLowerCase().startsWith('bearer ')) {
+    return trimmed.slice(7).trim() || null;
+  }
+  return trimmed || null;
+}
+
+module.exports = {
+  COOKIE_NAME,
+  signToken,
+  verifyToken,
+  setAuthCookie,
+  clearAuthCookie,
+  extractBearerToken,
+};

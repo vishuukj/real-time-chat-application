@@ -1,4 +1,33 @@
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+import { resolveBackendUrl } from '@/lib/backendUrl';
+
+const API_URL = resolveBackendUrl(process.env.NEXT_PUBLIC_API_URL);
+const AUTH_TOKEN_KEY = 'rtc_auth_token';
+
+export function getAuthToken() {
+  try {
+    if (typeof window === 'undefined') return null;
+    return window.localStorage.getItem(AUTH_TOKEN_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (typeof window === 'undefined') return;
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage errors in private browsing
+  }
+}
+
+export function clearAuthToken() {
+  setAuthToken(null);
+}
 
 export class ApiClientError extends Error {
   constructor(message, status, details) {
@@ -12,9 +41,14 @@ async function request(path, options = {}) {
   const { body, headers = {}, ...rest } = options;
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
+  const token = getAuthToken();
+  const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
+
   const res = await fetch(`${API_URL}${path}`, {
     credentials: 'include',
-    headers: isFormData ? headers : { 'Content-Type': 'application/json', ...headers },
+    headers: isFormData
+      ? { ...authHeader, ...headers }
+      : { 'Content-Type': 'application/json', ...authHeader, ...headers },
     body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
     ...rest,
   });
@@ -28,10 +62,31 @@ async function request(path, options = {}) {
 }
 
 export const authApi = {
-  register: (payload) => request('/auth/register', { method: 'POST', body: payload }),
-  login: (payload) => request('/auth/login', { method: 'POST', body: payload }),
-  logout: () => request('/auth/logout', { method: 'POST' }),
-  me: () => request('/auth/me'),
+  register: async (payload) => {
+    const data = await request('/auth/register', { method: 'POST', body: payload });
+    if (data?.token) setAuthToken(data.token);
+    return data;
+  },
+  login: async (payload) => {
+    const data = await request('/auth/login', { method: 'POST', body: payload });
+    if (data?.token) setAuthToken(data.token);
+    return data;
+  },
+  logout: async () => {
+    try {
+      return await request('/auth/logout', { method: 'POST' });
+    } finally {
+      clearAuthToken();
+    }
+  },
+  me: async () => {
+    try {
+      return await request('/auth/me');
+    } catch (err) {
+      if (err?.status === 401) clearAuthToken();
+      throw err;
+    }
+  },
 };
 
 export const userApi = {

@@ -3,7 +3,7 @@ const env = require('../config/env');
 const User = require('../models/User');
 const Conversation = require('../models/Conversation');
 const chat = require('../services/chatService');
-const { verifyToken, COOKIE_NAME } = require('../services/tokenService');
+const { verifyToken, COOKIE_NAME, extractBearerToken } = require('../services/tokenService');
 const { setIO, emitToUsers, presence } = require('../services/realtime');
 const s = require('../middleware/schemas');
 const { z } = require('zod');
@@ -71,11 +71,14 @@ function initSockets(httpServer) {
   });
   setIO(io);
 
-  // Authenticate from the HttpOnly cookie during the handshake.
+  // Authenticate from the HttpOnly cookie or Socket.IO auth token during the handshake.
   io.use(async (socket, next) => {
     try {
       const raw = socket.handshake.headers.cookie;
-      const token = raw && parseCookies(raw)[COOKIE_NAME];
+      const token =
+        (raw && parseCookies(raw)[COOKIE_NAME]) ||
+        extractBearerToken(socket.handshake.auth && socket.handshake.auth.token) ||
+        extractBearerToken(socket.handshake.headers && socket.handshake.headers.authorization);
       if (!token) return next(new Error('Authentication required'));
       const payload = verifyToken(token);
       const user = await User.findById(payload.sub).select('_id');
